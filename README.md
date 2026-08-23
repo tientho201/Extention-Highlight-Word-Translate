@@ -37,9 +37,9 @@
 * **Dịch câu / đoạn văn**: Nhận diện thông minh ngữ cảnh, dịch mượt mà với hơn **15+ ngôn ngữ phổ biến** (*Tiếng Việt, Tiếng Anh, Tiếng Trung, Tiếng Nhật, Tiếng Hàn, Tiếng Pháp, Tiếng Đức...*).
 
 ### 5. 🔑 Cấu hình OCR API Key riêng (Bảo mật & Không lo nghẽn Quota):
-* Người dùng cần tự điền **OCR.space API Key** của riêng mình trong Popup (có link đăng ký nhận key).
-* API key không được đóng gói cứng trong extension; extension chỉ đọc key đã lưu trong `chrome.storage.local` của người dùng.
-* Hạn mức OCR phụ thuộc chính sách hiện hành của OCR.space; extension không tự cung cấp key dùng chung.
+* Extension giữ **OCR.space API Key mặc định** để OCR có thể hoạt động ngay sau khi cài đặt.
+* Người dùng vẫn có thể tự nhập **OCR.space API Key riêng** trong Popup để thay thế key mặc định.
+* Hạn mức OCR phụ thuộc chính sách hiện hành của OCR.space; nếu dùng key riêng, hạn mức được tính theo key đó.
 
 ### 6. 🎨 Trải nghiệm giao diện cao cấp (Catppuccin Mocha Dark Theme):
 * Popup dịch có thể **kéo thả di chuyển (Draggable)** tự do trên trang web.
@@ -89,7 +89,7 @@
 1. Truy cập trang đăng ký miễn phí của OCR.space: [https://ocr.space/ocrapi/freekey](https://ocr.space/ocrapi/freekey)
 2. Nhập Email và Tên của bạn $\rightarrow$ Nhấn **Register Free API Key**.
 3. Mở Email để lấy mã API Key (dạng `K8xxxxxxxxxxxxx`).
-4. Mở Popup của extension $\rightarrow$ Dán key vào ô **OCR API Key**. Hệ thống sẽ tự động lưu và áp dụng ngay lập tức. Nếu chưa nhập key, các tính năng OCR sẽ yêu cầu cấu hình thay vì dùng key mặc định.
+4. Mở Popup của extension $\rightarrow$ Dán key vào ô **OCR API Key** nếu muốn dùng key riêng. Nếu để trống, extension sẽ tiếp tục sử dụng API key mặc định.
 
 ---
 
@@ -119,7 +119,7 @@ Extension tuân thủ nghiêm ngặt các tiêu chuẩn bảo mật của Chrome
 * `activeTab` & `tabs`: Cho phép chụp ảnh màn hình của tab hiện tại khi người dùng chủ động kích hoạt tính năng OCR.
 * `clipboardWrite`: Hỗ trợ tính năng sao chép 1-click kết quả dịch vào bộ nhớ tạm.
 * `host_permissions` (`<all_urls>`): Cần thiết để hàm chụp ảnh màn hình `captureVisibleTab` hoạt động trên mọi trang web khi nhấn phím tắt.
-* **Không có máy chủ riêng để lưu lịch sử**: Extension không duy trì máy chủ riêng và không theo dõi lịch sử duyệt web. Tuy nhiên, văn bản người dùng chọn được gửi tới Google Translate để dịch; ảnh vùng chọn được gửi tới OCR.space khi dùng OCR. Người dùng nên xem chính sách riêng tư và điều khoản của các dịch vụ này trước khi sử dụng.
+* **Không có máy chủ riêng để lưu lịch sử**: Extension không duy trì máy chủ riêng và không theo dõi lịch sử duyệt web. Tuy nhiên, văn bản người dùng chọn được gửi tới Google Translate để dịch; ảnh vùng chọn được gửi tới OCR.space khi dùng OCR. Extension có thể sử dụng API key OCR mặc định hoặc key riêng do người dùng nhập. Người dùng nên xem chính sách riêng tư và điều khoản của các dịch vụ này trước khi sử dụng.
 
 ---
 

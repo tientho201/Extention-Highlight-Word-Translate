@@ -194,9 +194,9 @@ function renderSearchResult(entries, translated, phonetic, detectedLang) {
     }
   }
 
-  // 3. Pinyin / Phonetic for Chinese
+  // 3. Pinyin / Phonetic
   const pinyin = phonetic ?? null;
-  if (pinyin && isChinese(detectedLang)) {
+  if (pinyin) {
     html += `
       <div class="limn-pinyin-section">
         <span class="limn-pinyin-label">Phiên âm:</span>
@@ -246,9 +246,9 @@ function renderTranslateResult(translated, phonetic, targetPinyin, detectedLang)
     html += `<p class="limn-text">${escHtml(translated)}</p>`;
   }
 
-  // Pinyin of Chinese source (below the translation)
+  // Phonetic of source (below the translation)
   const pinyin = phonetic ?? null;
-  if (pinyin && isChinese(detectedLang)) {
+  if (pinyin) {
     html += `
       <div class="limn-pinyin-section">
         <span class="limn-pinyin-label">Phiên âm:</span>

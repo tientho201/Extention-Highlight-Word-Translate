@@ -121,7 +121,8 @@ async function googleTranslate(text, targetLang) {
     .join("");
 
   const detectedLang = data[2] ?? "auto";
-  const sourcePinyin = isChinese(detectedLang) ? extractRomanization(data) : null;
+  const sourcePhonetic = extractRomanization(data);
+  const sourcePinyin = isChinese(detectedLang) ? sourcePhonetic : null;
 
   // Extract full dictionary definitions if available (data[1])
   let dictEntries = [];
@@ -131,13 +132,14 @@ async function googleTranslate(text, targetLang) {
       const terms = Array.isArray(dictBlock[1]) ? dictBlock[1] : [];
       return {
         pos,
-        pinyin: sourcePinyin ?? "",
+        pinyin: sourcePhonetic ?? "",
+        phonetic: sourcePhonetic ?? "",
         definitions: terms,
       };
     }).filter(e => e.definitions.length > 0);
   }
 
-  return { translated, detectedLang, sourcePinyin, dictEntries };
+  return { translated, detectedLang, sourcePinyin, phonetic: sourcePhonetic, dictEntries };
 }
 
 async function fetchPinyinOnly(text, lang) {
@@ -169,15 +171,15 @@ async function route(text, targetLang) {
   if (hasDict || apiType === "SEARCH") {
     const entries = hasDict
       ? g.dictEntries
-      : [{ pos: "", pinyin: g.sourcePinyin ?? "", definitions: [g.translated] }];
+      : [{ pos: "", pinyin: g.phonetic ?? g.sourcePinyin ?? "", phonetic: g.phonetic ?? "", definitions: [g.translated] }];
 
     return {
       ok:           true,
       apiType:      "SEARCH",
       type:         "SEARCH_RESULT",
       translated:   g.translated,
-      pinyin:       g.sourcePinyin ?? "",
-      phonetic:     g.sourcePinyin,
+      pinyin:       g.phonetic ?? g.sourcePinyin ?? "",
+      phonetic:     g.phonetic,
       sourcePinyin: g.sourcePinyin,
       entries,
       detectedLang: g.detectedLang,
@@ -194,7 +196,7 @@ async function route(text, targetLang) {
     apiType:      "TRANSLATE",
     type:         "TRANSLATE_RESULT",
     translated:   g.translated,
-    phonetic:     g.sourcePinyin,
+    phonetic:     g.phonetic,
     sourcePinyin: g.sourcePinyin,
     targetPinyin,
     detectedLang: g.detectedLang,
@@ -337,14 +339,11 @@ async function cropImage(dataUrl, logicalRect, viewport) {
 
 // ── OCR.space API ─────────────────────────────────────────────
 
-// OCR.space keys are user-provided and must not be embedded in the extension bundle.
+const DEFAULT_OCR_API_KEY = "K86041711488957";
+
 async function getOCRApiKey() {
   const data = await chrome.storage.local.get("ocrApiKey");
-  const apiKey = data.ocrApiKey?.trim();
-  if (!apiKey) {
-    throw new Error("Chưa cấu hình OCR API Key. Hãy nhập key OCR.space trong Popup.");
-  }
-  return apiKey;
+  return data.ocrApiKey?.trim() || DEFAULT_OCR_API_KEY;
 }
 
 /**

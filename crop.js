@@ -43,8 +43,8 @@ const SVG_CHECK = [
 
 // ── OCR API ───────────────────────────────────────────────────────────────
 
-// OCR.space key is user-provided and intentionally not bundled in the extension.
-let ocrApiKey = '';
+const DEFAULT_OCR_API_KEY = 'K86041711488957';
+let ocrApiKey = DEFAULT_OCR_API_KEY;
 
 // ── DOM references ────────────────────────────────────────────────────────
 
@@ -74,7 +74,7 @@ let targetLang      = 'vi'; // Loaded from chrome.storage.local on init
   ]);
 
   targetLang = settings.targetLang ?? 'vi';
-  ocrApiKey  = settings.ocrApiKey?.trim() || '';
+  ocrApiKey  = settings.ocrApiKey?.trim() || DEFAULT_OCR_API_KEY;
 
   const isMac = /Mac|iPhone|iPod|iPad/i.test(navigator.userAgent || navigator.platform);
   if (isMac && hintEl) {
@@ -469,7 +469,7 @@ function renderSearch(entries, translated, phonetic, detectedLang) {
     }
   }
 
-  if (phonetic && (detectedLang === 'zh' || detectedLang === 'zh-CN' || detectedLang === 'zh-TW')) {
+  if (phonetic) {
     html += `
       <div class="tt-pinyin">
         <span class="tt-pinyin-lbl">Phiên âm:</span>
