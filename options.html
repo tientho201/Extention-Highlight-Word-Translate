@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cài đặt AI Tóm tắt — Highlight Translate</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+
+  <div class="page">
+
+    <!-- Header -->
+    <header class="page-header">
+      <div class="page-header-icon">🤖</div>
+      <div class="page-header-text">
+        <h1>Cài đặt AI Tóm tắt</h1>
+        <p>Chọn 1 nhà cung cấp AI &amp; dán API Key riêng của bạn (BYOK) để dùng tính năng Tóm tắt văn bản bôi đen.</p>
+      </div>
+    </header>
+
+    <!-- Provider selector -->
+    <section class="card">
+      <label class="field-label" for="provider-select">Nhà cung cấp AI đang sử dụng</label>
+      <div class="select-wrapper">
+        <select id="provider-select" class="provider-select">
+          <option value="">— Chưa chọn nhà cung cấp —</option>
+          <option value="gemini">✨ Google Gemini</option>
+          <option value="openai">🟢 OpenAI (GPT)</option>
+          <option value="deepseek">🐳 DeepSeek</option>
+          <option value="groq">⚡ Groq</option>
+          <option value="claude">🟠 Anthropic Claude</option>
+        </select>
+      </div>
+      <p class="field-hint">
+        Tính năng Tóm tắt (bôi đen chữ rồi bấm phím tắt <kbd>Alt+R</kbd> / <kbd>Option+R</kbd>) sẽ luôn dùng nhà cung cấp bạn chọn ở đây.
+      </p>
+    </section>
+
+    <!-- Dynamic provider panel -->
+    <section class="card provider-panel" id="provider-panel" hidden>
+      <div class="provider-panel-header">
+        <span class="provider-emoji" id="provider-emoji"></span>
+        <div class="provider-panel-title-group">
+          <h2 id="provider-title"></h2>
+          <p id="provider-free-note"></p>
+        </div>
+        <a id="provider-doc-link" class="btn-outline" target="_blank" rel="noopener">Lấy API Key ↗</a>
+      </div>
+
+      <ol class="steps" id="provider-steps"></ol>
+
+      <div class="field">
+        <div class="field-label-row">
+          <label class="field-label" for="api-key-input">API Key</label>
+        </div>
+        <input type="text" id="api-key-input" class="text-input" placeholder="Dán API Key vào đây..." spellcheck="false" autocomplete="off" />
+        <span class="field-hint" id="api-key-hint">Key được lưu cục bộ trên máy bạn (chrome.storage.local) — không đi qua bất kỳ máy chủ trung gian nào của extension.</span>
+      </div>
+    </section>
+
+    <!-- Empty state (no provider selected yet) -->
+    <section class="card empty-state" id="empty-state">
+      <span class="empty-state-icon">👆</span>
+      <p>Chọn một nhà cung cấp AI ở trên để xem hướng dẫn lấy API Key và cấu hình.</p>
+    </section>
+
+    <!-- Privacy notice -->
+    <section class="card notice">
+      <strong>🔒 Lưu ý về quyền riêng tư:</strong> Khi dùng tính năng Tóm tắt, đoạn văn bản bạn bôi đen sẽ được gửi trực tiếp tới máy chủ của nhà cung cấp AI đã chọn để xử lý (không qua máy chủ trung gian nào khác). Hãy đọc chính sách quyền riêng tư &amp; điều khoản sử dụng của nhà cung cấp trước khi dùng. API Key của bạn chỉ lưu cục bộ trên máy, extension không thu thập hay gửi key đi nơi khác.
+    </section>
+
+    <footer class="page-footer">
+      Highlight Word Translate — Cài đặt AI Tóm tắt (Beta)
+    </footer>
+
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

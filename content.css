@@ -562,3 +562,62 @@
 #limn-translate-tooltip .limn-lang-badge[data-apitype="OCR"] {
   color: #f5c2e7 !important; /* Catppuccin pink — visually distinct from SEARCH/TRANSLATE */
 }
+
+/* Badge colour override when API type is SUMMARY (AI-generated) */
+#limn-translate-tooltip .limn-lang-badge[data-apitype="SUMMARY"] {
+  color: var(--limn-purple, #cba6f7) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AI Summary result — inside the translation tooltip
+   ═══════════════════════════════════════════════════════════ */
+
+#limn-translate-tooltip .limn-summary-meta {
+  all:         unset;
+  display:     flex !important;
+  align-items: center !important;
+  gap:         6px !important;
+  margin-bottom: 8px !important;
+}
+
+#limn-translate-tooltip .limn-summary-pill {
+  all:            unset;
+  display:        inline-flex !important;
+  align-items:    center !important;
+  background:     rgba(203, 166, 247, 0.16) !important;
+  color:          #cba6f7 !important;
+  font-size:      9px !important;
+  font-weight:    800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  padding:        2px 7px !important;
+  border-radius:  4px !important;
+  border:         1px solid rgba(203, 166, 247, 0.35) !important;
+}
+
+#limn-translate-tooltip .limn-summary-provider {
+  all:       unset;
+  font-size: 11px !important;
+  color:     var(--limn-text-muted) !important;
+}
+
+/* "Open Settings" link shown inside error messages (e.g. missing API key) */
+#limn-translate-tooltip .limn-settings-link {
+  all:             unset;
+  display:         inline-flex !important;
+  align-items:     center !important;
+  margin-top:      10px !important;
+  padding:         6px 12px !important;
+  background:      rgba(137, 180, 250, 0.14) !important;
+  color:           var(--limn-accent) !important;
+  border:          1px solid rgba(137, 180, 250, 0.35) !important;
+  border-radius:   7px !important;
+  font-size:       12px !important;
+  font-weight:     600 !important;
+  cursor:          pointer !important;
+  transition:      background 120ms !important;
+}
+
+#limn-translate-tooltip .limn-settings-link:hover {
+  background: rgba(137, 180, 250, 0.24) !important;
+}

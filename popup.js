@@ -92,18 +92,30 @@ const DEFAULTS = {
     key: 'S',
     label: isMac ? 'Option+Shift+S' : 'Alt+Shift+S',
   },
+  summarize: {
+    isModifierOnly: false,
+    altKey: true,
+    ctrlKey: false,
+    shiftKey: false,
+    metaKey: false,
+    code: 'KeyR',
+    key: 'R',
+    label: isMac ? 'Option+R' : 'Alt+R',
+  },
 };
 
 const STORAGE_KEYS = {
   text: 'customShortcut',
   ocrOverlay: 'ocrOverlayShortcut',
   ocrScreenshot: 'ocrScreenshotShortcut',
+  summarize: 'summarizeShortcut',
 };
 
 const FEATURE_NAMES = {
   text: 'Dịch văn bản',
   ocrOverlay: 'Screen OCR',
   ocrScreenshot: 'Screenshot OCR',
+  summarize: 'Tóm tắt AI',
 };
 
 const PRESET_MAP = isMac ? {
@@ -196,6 +208,7 @@ const shortcuts = {
   text: { ...DEFAULTS.text },
   ocrOverlay: { ...DEFAULTS.ocrOverlay },
   ocrScreenshot: { ...DEFAULTS.ocrScreenshot },
+  summarize: { ...DEFAULTS.summarize },
 };
 
 let currentMode            = 'auto'; // 'auto' | 'shortcut' | 'off'
@@ -219,6 +232,24 @@ const recorders           = document.querySelectorAll('.shortcut-recorder');
 const resetBtns           = document.querySelectorAll('.btn-text[data-reset]');
 const btnTriggerOverlay   = document.getElementById('btn-trigger-ocr-overlay');
 const btnTriggerScreenshot= document.getElementById('btn-trigger-ocr-screenshot');
+const btnSettings         = document.getElementById('btn-settings');
+
+// ── Settings button → Options page (AI Summarize API Keys) ─
+
+if (btnSettings) {
+  btnSettings.addEventListener('click', e => {
+    e.stopPropagation();
+    chrome.runtime.openOptionsPage();
+  });
+}
+
+const btnOpenSettingsAi = document.getElementById('btn-open-settings-ai');
+if (btnOpenSettingsAi) {
+  btnOpenSettingsAi.addEventListener('click', e => {
+    e.stopPropagation();
+    chrome.runtime.openOptionsPage();
+  });
+}
 
 // ── Shortcut Equality & Conflict Checking ─────────────────
 
@@ -239,7 +270,7 @@ function areShortcutsEqual(s1, s2) {
 }
 
 function findConflictingTarget(target, newShortcut) {
-  const otherTargets = ['text', 'ocrOverlay', 'ocrScreenshot'].filter(t => t !== target);
+  const otherTargets = ['text', 'ocrOverlay', 'ocrScreenshot', 'summarize'].filter(t => t !== target);
   for (const other of otherTargets) {
     if (areShortcutsEqual(newShortcut, shortcuts[other])) {
       return other;
@@ -252,7 +283,7 @@ function findConflictingTarget(target, newShortcut) {
 
 chrome.storage.local.get([
   'translateMode', 'enabled', 'targetLang', 'ocrApiKey',
-  'customShortcut', 'ocrOverlayShortcut', 'ocrScreenshotShortcut',
+  'customShortcut', 'ocrOverlayShortcut', 'ocrScreenshotShortcut', 'summarizeShortcut',
 ], data => {
   if (data.translateMode) {
     currentMode = data.translateMode;
@@ -266,6 +297,7 @@ chrome.storage.local.get([
   shortcuts.text          = data.customShortcut         ?? { ...DEFAULTS.text };
   shortcuts.ocrOverlay    = data.ocrOverlayShortcut    ?? { ...DEFAULTS.ocrOverlay };
   shortcuts.ocrScreenshot = data.ocrScreenshotShortcut ?? { ...DEFAULTS.ocrScreenshot };
+  shortcuts.summarize     = data.summarizeShortcut     ?? { ...DEFAULTS.summarize };
 
   if (isMac) {
     // If previously saved Windows defaults exist in Mac storage, normalize to Mac defaults
@@ -280,6 +312,10 @@ chrome.storage.local.get([
     if (!data.ocrScreenshotShortcut || data.ocrScreenshotShortcut.label === 'Alt+Shift+S') {
       shortcuts.ocrScreenshot = { ...DEFAULTS.ocrScreenshot };
       chrome.storage.local.set({ ocrScreenshotShortcut: DEFAULTS.ocrScreenshot });
+    }
+    if (!data.summarizeShortcut || data.summarizeShortcut.label === 'Alt+R') {
+      shortcuts.summarize = { ...DEFAULTS.summarize };
+      chrome.storage.local.set({ summarizeShortcut: DEFAULTS.summarize });
     }
   }
 
@@ -296,6 +332,16 @@ chrome.storage.local.get([
       chip.innerHTML = parts.map(p => `<kbd>${formatKeyLabel(p.trim())}</kbd>`).join('+');
     }
   });
+
+  // The static hint under the Text-shortcut recorder is hardcoded in
+  // popup.html with Windows-style examples (Ctrl+Alt, Ctrl+Win, Alt+T).
+  // Rebuild it from the actual per-OS presets so macOS users see correct
+  // examples (Control+Option, Cmd+Option, Option+T) before their first click.
+  const msgTextDefaultEl = document.getElementById('msg-text');
+  if (msgTextDefaultEl) {
+    const examples = presetKeys.slice(0, 3).map(k => `<strong>${k}</strong>`).join(', ');
+    msgTextDefaultEl.innerHTML = `Đang lắng nghe... Nhấn tổ hợp phím (vd: ${examples}) hoặc <strong>ESC</strong> để huỷ.`;
+  }
 
   updateToggles(currentMode);
   renderAllShortcuts();
@@ -365,7 +411,8 @@ function updateBadge(mode, shortcut) {
 function getElementSuffix(target) {
   if (target === 'text') return 'text';
   if (target === 'ocrOverlay') return 'ocr-overlay';
-  return 'ocr-screenshot';
+  if (target === 'ocrScreenshot') return 'ocr-screenshot';
+  return 'summarize';
 }
 
 function renderShortcutDisplay(target, shortcut) {
@@ -382,6 +429,7 @@ function renderAllShortcuts() {
   renderShortcutDisplay('text', shortcuts.text);
   renderShortcutDisplay('ocrOverlay', shortcuts.ocrOverlay);
   renderShortcutDisplay('ocrScreenshot', shortcuts.ocrScreenshot);
+  renderShortcutDisplay('summarize', shortcuts.summarize);
 }
 
 // ── Preset Chips (for Text translation) ───────────────────
@@ -517,6 +565,7 @@ function applyOrValidateShortcut(target, newShortcut) {
 
 document.addEventListener('keydown', e => {
   if (!activeRecordingTarget) return;
+  if (e.repeat) return; // ignore OS key-repeat while a combo is held down
 
   e.preventDefault();
   e.stopPropagation();

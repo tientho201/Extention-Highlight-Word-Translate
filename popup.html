@@ -11,10 +11,16 @@
   <!-- Header -->
   <div class="header">
     <div class="header-icon">🌐</div>
-    <div>
+    <div class="header-title-group">
       <div class="header-title">Highlight Translate</div>
       <div class="header-sub">Dịch văn bản bôi đen & OCR màn hình</div>
     </div>
+    <button type="button" class="btn-settings" id="btn-settings" title="Cài đặt API Key AI Tóm tắt" aria-label="Mở trang Cài đặt">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
   </div>
 
   <div class="body">
@@ -138,6 +144,37 @@
           Đang lắng nghe... Nhấn tổ hợp phím hoặc <strong>ESC</strong> để huỷ.
         </div>
       </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Section: AI Summarize -->
+    <div class="section-title">Tóm tắt văn bản bằng AI</div>
+
+    <div class="ocr-card">
+      <div class="ocr-card-header">
+        <div class="ocr-card-title-group">
+          <span class="ocr-card-title">Tóm tắt AI (BYOK)</span>
+          <span class="ocr-card-sub">Bôi đen chữ rồi bấm phím tắt để tóm tắt</span>
+        </div>
+        <button type="button" class="btn-action" id="btn-open-settings-ai" title="Chọn nhà cung cấp AI & cấu hình API Key">⚙️ Cấu hình AI</button>
+      </div>
+      <div class="shortcut-box">
+        <div class="shortcut-box-header">
+          <span class="shortcut-box-title">Phím tắt:</span>
+          <button type="button" class="btn-text" data-reset="summarize" title="Khôi phục mặc định">Mặc định</button>
+        </div>
+        <div class="shortcut-recorder" data-recorder="summarize" tabindex="0" role="button" aria-label="Bấm để đổi phím tắt Tóm tắt AI" title="Bấm vào đây rồi nhấn tổ hợp phím">
+          <div class="shortcut-keys" id="display-summarize">
+            <kbd>Alt</kbd><span>+</span><kbd>R</kbd>
+          </div>
+          <span class="shortcut-hint" id="hint-summarize">Bấm để đổi</span>
+        </div>
+        <div class="shortcut-recording-msg" id="msg-summarize">
+          Đang lắng nghe... Nhấn tổ hợp phím hoặc <strong>ESC</strong> để huỷ.
+        </div>
+      </div>
+      <span class="field-hint">Cần tự cấu hình API Key riêng (Gemini / OpenAI / DeepSeek / Groq / Claude) tại trang Cài đặt ⚙️.</span>
     </div>
 
     <!-- OCR API Key Field -->

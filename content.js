@@ -1,9 +1,10 @@
 /**
  * content.js — Content Script  (Limn Word Translate)
  *
- * Handles 2 unified response types from background.js:
- *   • SEARCH_RESULT  → show all dictionary entries (pinyin + definitions list)
+ * Handles 3 unified response types from background.js:
+ *   • SEARCH_RESULT    → show all dictionary entries (pinyin + definitions list)
  *   • TRANSLATE_RESULT → show single translated sentence
+ *   • SUMMARY_RESULT   → show AI-generated summary (BYOK, configured in Options)
  *
  * Tooltip features:
  *   • Skeleton loader while waiting
@@ -56,10 +57,22 @@ const DEFAULT_OCR_SCREENSHOT_SHORTCUT = {
   label: isMac ? "Option+Shift+S" : "Alt+Shift+S",
 };
 
+const DEFAULT_SUMMARIZE_SHORTCUT = {
+  isModifierOnly: false,
+  altKey: true,
+  ctrlKey: false,
+  shiftKey: false,
+  metaKey: false,
+  code: "KeyR",
+  key: "R",
+  label: isMac ? "Option+R" : "Alt+R",
+};
+
 let translateMode          = "auto"; // "auto" | "shortcut" | "off"
 let customShortcut         = DEFAULT_TEXT_SHORTCUT;
 let ocrOverlayShortcut    = DEFAULT_OCR_OVERLAY_SHORTCUT;
 let ocrScreenshotShortcut = DEFAULT_OCR_SCREENSHOT_SHORTCUT;
+let summarizeShortcut     = DEFAULT_SUMMARIZE_SHORTCUT;
 
 let isEnabled        = true;
 let targetLang       = "vi";
@@ -83,7 +96,7 @@ let ocrDragging  = false;
 
 chrome.storage.local.get([
   "translateMode", "enabled", "targetLang",
-  "customShortcut", "ocrOverlayShortcut", "ocrScreenshotShortcut"
+  "customShortcut", "ocrOverlayShortcut", "ocrScreenshotShortcut", "summarizeShortcut"
 ], data => {
   if (data.translateMode) {
     translateMode = data.translateMode;
@@ -110,10 +123,16 @@ chrome.storage.local.get([
     } else {
       ocrScreenshotShortcut = data.ocrScreenshotShortcut;
     }
+    if (!data.summarizeShortcut || data.summarizeShortcut.label === "Alt+R") {
+      summarizeShortcut = DEFAULT_SUMMARIZE_SHORTCUT;
+    } else {
+      summarizeShortcut = data.summarizeShortcut;
+    }
   } else {
     customShortcut        = data.customShortcut         ?? DEFAULT_TEXT_SHORTCUT;
     ocrOverlayShortcut   = data.ocrOverlayShortcut    ?? DEFAULT_OCR_OVERLAY_SHORTCUT;
     ocrScreenshotShortcut= data.ocrScreenshotShortcut ?? DEFAULT_OCR_SCREENSHOT_SHORTCUT;
+    summarizeShortcut    = data.summarizeShortcut     ?? DEFAULT_SUMMARIZE_SHORTCUT;
   }
 
   targetLang = data.targetLang ?? "vi";
@@ -131,6 +150,7 @@ chrome.storage.onChanged.addListener(changes => {
   if (changes.customShortcut         !== undefined) customShortcut         = changes.customShortcut.newValue;
   if (changes.ocrOverlayShortcut    !== undefined) ocrOverlayShortcut    = changes.ocrOverlayShortcut.newValue;
   if (changes.ocrScreenshotShortcut !== undefined) ocrScreenshotShortcut = changes.ocrScreenshotShortcut.newValue;
+  if (changes.summarizeShortcut      !== undefined) summarizeShortcut      = changes.summarizeShortcut.newValue;
   if (changes.targetLang             !== undefined) targetLang             = changes.targetLang.newValue;
 });
 
@@ -468,11 +488,24 @@ function showResult(response) {
   }
 }
 
-function showError(message) {
+function showError(message, opts = {}) {
   const tt = document.getElementById("limn-translate-tooltip");
   if (!tt || tt.classList.contains("limn-hidden")) return;
+
+  const linkHtml = opts.showSettingsLink
+    ? `<button type="button" class="limn-settings-link" id="limn-open-settings">Mở Cài đặt ⚙️</button>`
+    : "";
+
   document.getElementById("limn-body").innerHTML =
-    `<p class="limn-error">${escHtml(message)}</p>`;
+    `<p class="limn-error">${escHtml(message)}</p>${linkHtml}`;
+
+  if (opts.showSettingsLink) {
+    document.getElementById("limn-open-settings")?.addEventListener("mousedown", e => {
+      e.stopPropagation();
+      e.preventDefault();
+      chrome.runtime.sendMessage({ type: "OPEN_OPTIONS" });
+    });
+  }
 }
 
 function hideTooltip(clearSelection = false) {
@@ -546,6 +579,59 @@ function handleTranslation(text, mouseX, mouseY) {
 
     l1Set(cacheKey, response);
     showResult(response);
+  });
+}
+
+// ============================================================
+// AI Summarization flow  (BYOK — configured in Options page)
+// ============================================================
+
+function showSummaryResult(response) {
+  const tt = document.getElementById("limn-translate-tooltip");
+  if (!tt || tt.classList.contains("limn-hidden")) return;
+
+  const body  = document.getElementById("limn-body");
+  const badge = document.getElementById("limn-lang-badge");
+
+  const dl = response.detectedLang ?? "?";
+  badge.textContent     = dl !== targetLang ? `${dl} → ${targetLang}` : targetLang;
+  badge.dataset.apitype = "SUMMARY";
+
+  body.innerHTML = `
+    <div class="limn-summary-meta">
+      <span class="limn-summary-pill">Tóm tắt</span>
+      ${response.provider ? `<span class="limn-summary-provider">${escHtml(response.provider)}</span>` : ""}
+    </div>
+    <p class="limn-text">${escHtml(response.summary ?? "")}</p>`;
+
+  currentCopyText = response.summary ?? "";
+}
+
+function handleSummarize(text, mouseX, mouseY) {
+  const myRequestId = ++pendingRequestId;
+  const cacheKey     = `summary::${targetLang}::${text}`;
+
+  showLoading(mouseX, mouseY);
+
+  if (L1_CACHE.has(cacheKey)) {
+    showSummaryResult(L1_CACHE.get(cacheKey));
+    return;
+  }
+
+  chrome.runtime.sendMessage({ type: "SUMMARIZE", text, targetLang }, response => {
+    if (myRequestId !== pendingRequestId) return; // stale request
+
+    if (chrome.runtime.lastError || !response) {
+      showError("Lỗi kết nối tiện ích. Thử tải lại trang.");
+      return;
+    }
+    if (!response.ok) {
+      showError(response.error ?? "Lỗi tóm tắt không xác định.", { showSettingsLink: true });
+      return;
+    }
+
+    l1Set(cacheKey, response);
+    showSummaryResult(response);
   });
 }
 
@@ -932,6 +1018,12 @@ function matchesCustomShortcut(e, shortcut) {
 // ── Keyboard shortcuts ────────────────────────────────────────
 
 document.addEventListener("keydown", e => {
+  // Ignore OS key-repeat (fires continuously while a key is held down).
+  // Without this guard, holding a toggle-style shortcut (e.g. Screen OCR
+  // Overlay) even slightly too long would open/close it repeatedly, and
+  // holding Translate/Summarize would re-fire the request over and over.
+  if (e.repeat) return;
+
   // 1. Custom shortcut for translating selected text (active ONLY when translateMode === "shortcut")
   if (translateMode === "shortcut" && matchesCustomShortcut(e, customShortcut)) {
     const selection = window.getSelection();
@@ -961,6 +1053,31 @@ document.addEventListener("keydown", e => {
       }
 
       handleTranslation(text, posX, posY);
+      return;
+    }
+  }
+
+  // 1.5 Summarize selected text (luôn hoạt động, độc lập với translateMode)
+  if (matchesCustomShortcut(e, summarizeShortcut)) {
+    const selection = window.getSelection();
+    const rawText = selection?.toString().trim();
+    if (rawText && rawText.length > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      let posX = window.innerWidth / 2;
+      let posY = window.innerHeight / 2;
+
+      if (selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        const rect = range.getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          posX = rect.left;
+          posY = rect.bottom;
+        }
+      }
+
+      handleSummarize(rawText, posX, posY);
       return;
     }
   }

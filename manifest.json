@@ -1,13 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Highlight Word Translate",
-  "version": "1.2.0",
-  "description": "Ultra-low latency text translation + Screen OCR — select text or capture any screen region.",
+  "version": "1.3.0",
+  "description": "Ultra-low latency text translation + AI summarization + Screen OCR — select text or capture any screen region.",
   "permissions": ["storage", "tabs", "activeTab", "scripting", "clipboardWrite"],
   "host_permissions": [
     "<all_urls>",
     "https://translate.googleapis.com/*",
-    "https://api.ocr.space/*"
+    "https://api.ocr.space/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.deepseek.com/*",
+    "https://api.groq.com/*",
+    "https://api.anthropic.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -20,6 +25,7 @@
       "128": "icons/icon128.png"
     }
   },
+  "options_page": "options.html",
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
@@ -37,7 +43,7 @@
     "ocr-screenshot": {
       "suggested_key": {
         "default": "Alt+Shift+S",
-        "mac": "Option+Shift+S"
+        "mac": "Alt+Shift+S"
       },
       "description": "Chụp màn hình toàn trang và OCR dịch"
     }

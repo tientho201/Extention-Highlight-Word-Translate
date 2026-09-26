@@ -58,6 +58,11 @@ body {
   flex-shrink: 0;
 }
 
+.header-title-group {
+  flex: 1;
+  min-width: 0;
+}
+
 .header-title {
   font-size: 14px;
   font-weight: 700;
@@ -69,6 +74,34 @@ body {
   font-size: 11px;
   color: var(--text-muted);
   margin-top: 1px;
+}
+
+/* ── Settings button (top-right of header) ───────────── */
+
+.btn-settings {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 150ms, color 150ms, border-color 150ms, transform 220ms;
+}
+
+.btn-settings:hover {
+  background: var(--bg-hover);
+  color: var(--accent);
+  border-color: rgba(137, 180, 250, 0.35);
+  transform: rotate(35deg);
+}
+
+.btn-settings:active {
+  transform: rotate(35deg) scale(0.92);
 }
 
 /* ── Body ────────────────────────────────────────────── */

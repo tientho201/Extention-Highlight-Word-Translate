@@ -439,6 +439,205 @@ async function handleOCRTranslate(windowId, logicalRect, viewport, targetLang, p
 }
 
 // ============================================================
+// ⑤  AI Summarization  (BYOK — Bring Your Own Key)
+// ============================================================
+//
+// The user picks ONE active provider in the Options page (options.html)
+// and pastes their own API key for it. We never ship a shared/default
+// key for these providers (unlike OCR.space) because LLM calls cost real
+// money per request and a shared key would be drained/abused instantly.
+//
+// All 5 providers are called directly from this service worker — MV3
+// `host_permissions` lets background.js bypass CORS for these hosts.
+
+const LANG_NAME_MAP = {
+  vi: "Vietnamese", en: "English",
+  "zh-CN": "Chinese (Simplified)", "zh-TW": "Chinese (Traditional)",
+  ja: "Japanese", ko: "Korean", fr: "French", de: "German",
+  es: "Spanish", pt: "Portuguese", ru: "Russian", ar: "Arabic",
+  hi: "Hindi", th: "Thai", id: "Indonesian",
+};
+
+function langName(code) {
+  return LANG_NAME_MAP[code] ?? code;
+}
+
+function buildSummaryPrompt(text, targetLangCode) {
+  return (
+    `You are a precise summarization engine. Summarize the text below in ${langName(targetLangCode)}. ` +
+    `Keep the summary concise (roughly 3-6 sentences or bullet points), preserve key facts and numbers, and do not add opinions. ` +
+    `Respond with STRICT JSON ONLY, no markdown fences, no extra commentary, using exactly this shape: ` +
+    `{"summary": "<the summary written in ${langName(targetLangCode)}>", "detectedLang": "<ISO 639-1 code of the ORIGINAL text's language, e.g. en, vi, zh, ja>"}\n\n` +
+    `TEXT:\n"""${text}"""`
+  );
+}
+
+/**
+ * Robustly extract { summary, detectedLang } from a raw LLM text response.
+ * Handles responses wrapped in ```json fences or with stray text around the JSON.
+ */
+function parseSummaryResponse(raw) {
+  if (!raw) throw new Error("Phản hồi trống từ AI.");
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "");
+
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (parsed && typeof parsed.summary === "string") {
+      return { summary: parsed.summary.trim(), detectedLang: parsed.detectedLang ?? null };
+    }
+  } catch (_) { /* fall through to regex extraction */ }
+
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[0]);
+      if (parsed && typeof parsed.summary === "string") {
+        return { summary: parsed.summary.trim(), detectedLang: parsed.detectedLang ?? null };
+      }
+    } catch (_) { /* fall through */ }
+  }
+
+  // Last resort: treat the entire raw response as the summary text.
+  return { summary: cleaned, detectedLang: null };
+}
+
+async function summarizeWithGemini(text, targetLang, apiKey) {
+  const model = "gemini-2.5-flash";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: buildSummaryPrompt(text, targetLang) }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.3 },
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message ?? `Gemini HTTP ${res.status}`);
+  const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  return parseSummaryResponse(raw);
+}
+
+async function summarizeWithOpenAI(text, targetLang, apiKey) {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message ?? `OpenAI HTTP ${res.status}`);
+  const raw = json?.choices?.[0]?.message?.content ?? "";
+  return parseSummaryResponse(raw);
+}
+
+async function summarizeWithDeepSeek(text, targetLang, apiKey) {
+  const res = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "deepseek-chat",
+      messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message ?? `DeepSeek HTTP ${res.status}`);
+  const raw = json?.choices?.[0]?.message?.content ?? "";
+  return parseSummaryResponse(raw);
+}
+
+async function summarizeWithGroq(text, targetLang, apiKey) {
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
+      temperature: 0.3,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message ?? `Groq HTTP ${res.status}`);
+  const raw = json?.choices?.[0]?.message?.content ?? "";
+  return parseSummaryResponse(raw);
+}
+
+async function summarizeWithClaude(text, targetLang, apiKey) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify({
+      model: "claude-3-5-haiku-latest",
+      max_tokens: 1024,
+      messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message ?? `Claude HTTP ${res.status}`);
+  const raw = json?.content?.[0]?.text ?? "";
+  return parseSummaryResponse(raw);
+}
+
+const SUMMARY_PROVIDERS = {
+  gemini:   { label: "Google Gemini", fn: summarizeWithGemini },
+  openai:   { label: "OpenAI",        fn: summarizeWithOpenAI },
+  deepseek: { label: "DeepSeek",      fn: summarizeWithDeepSeek },
+  groq:     { label: "Groq",          fn: summarizeWithGroq },
+  claude:   { label: "Anthropic Claude", fn: summarizeWithClaude },
+};
+
+/**
+ * Summarize `text` into `targetLang` using the provider configured by the
+ * user in the Options page. Throws a user-friendly error (in Vietnamese)
+ * when no provider/API key has been configured yet.
+ */
+async function summarize(text, targetLang) {
+  const data = await chrome.storage.local.get(["summarizeProvider", "summarizeApiKeys"]);
+  const providerKey = data.summarizeProvider;
+  const provider = providerKey && SUMMARY_PROVIDERS[providerKey];
+
+  if (!provider) {
+    throw new Error("Chưa chọn nhà cung cấp AI để tóm tắt. Vào ⚙️ Cài đặt để cấu hình.");
+  }
+
+  const apiKey = data.summarizeApiKeys?.[providerKey]?.trim();
+  if (!apiKey) {
+    throw new Error(`Chưa cấu hình API Key cho ${provider.label}. Vào ⚙️ Cài đặt để thêm API Key.`);
+  }
+
+  const { summary, detectedLang } = await provider.fn(text, targetLang, apiKey);
+
+  return {
+    ok: true,
+    type: "SUMMARY_RESULT",
+    summary,
+    detectedLang: detectedLang || "auto",
+    targetLang,
+    provider: provider.label,
+  };
+}
+
+// ============================================================
 // ④ Unified Message handler
 // ============================================================
 
@@ -466,6 +665,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
 
     return true; // keep channel open for async response
+  }
+
+  // Handle AI text summarization (BYOK)
+  if (message.type === "SUMMARIZE") {
+    const { text, targetLang } = message;
+
+    summarize(text, targetLang)
+      .then(result => sendResponse(result))
+      .catch(err => sendResponse({ ok: false, error: err.message }));
+
+    return true; // keep channel open for async response
+  }
+
+  // Open the extension's Options page (used by content.js error links)
+  if (message.type === "OPEN_OPTIONS") {
+    chrome.runtime.openOptionsPage();
+    sendResponse({ ok: true });
+    return false;
   }
 
   // Handle in-page OCR translation
