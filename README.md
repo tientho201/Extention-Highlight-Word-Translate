@@ -1,138 +1,148 @@
 # 🌐 Highlight Word Translate
 
-> **Extension dịch thuật văn bản bôi đen & OCR chụp màn hình siêu tốc dành cho Google Chrome (Manifest V3).**
+> **Ultra-fast text translation & full-screen OCR extension for Google Chrome (Manifest V3).**
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension%20MV3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/)
 [![JavaScript](https://img.shields.io/badge/Language-Vanilla%20JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![CSS3](https://img.shields.io/badge/Style-Catppuccin%20Mocha-89B4FA?logo=css3&logoColor=white)](https://github.com/catppuccin/catppuccin)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
----
-
-## ✨ Tính năng nổi bật
-
-### 1. 🎯 2 Chế độ dịch văn bản bôi đen (Chỉ bật 1 trong 2):
-* **Tự động dịch (Auto Translate)**: Khi bôi đen văn bản $\rightarrow$ vừa thả chuột là popup dịch xuất hiện tức thì ngay cạnh con trỏ chuột.
-* **Dịch theo phím tắt (Shortcut Translate)**: Khi bôi đen chữ sẽ **không** tự hiện popup (tránh gây phiền khi đang đọc tài liệu). Chỉ khi bạn nhấn phím tắt (ví dụ: `Alt+T`, `Ctrl+Alt`, `Ctrl+Win`...) thì popup dịch mới xuất hiện ngay dưới đoạn văn bản được chọn.
-* **Tắt cả 2**: Vô hiệu hóa tính năng dịch bôi đen khi không cần dùng.
-
-### 2. ⌨️ Tùy chỉnh phím tắt toàn diện cho cả 3 tính năng:
-* **Hỗ trợ gán phím độc lập cho 3 tính năng**:
-  1. **Dịch văn bản bôi đen** *(Mặc định: `Alt+T` / `Option+T`)*.
-  2. **Screen OCR Overlay** *(Mặc định: `Ctrl+Shift+X` / `Cmd+Shift+X`)*.
-  3. **Screenshot OCR Full Tab** *(Mặc định: `Alt+Shift+S` / `Option+Shift+S`)*.
-* **Hỗ trợ phím bổ trợ thuần túy (Không cần phím chữ)**: `Ctrl+Alt`, `Ctrl+Win`, `Alt+Shift`, `Ctrl+Shift`, `Control+Option`...
-* **🛡️ Cơ chế chống trùng phím thông minh (Anti-Conflict)**: Tự động phát hiện nếu bạn đặt phím tắt trùng nhau giữa các tính năng $\rightarrow$ lập tức báo dòng đỏ cảnh báo và khôi phục về phím mặc định an toàn.
-* **Tự động nhận diện macOS**: Tự động chuyển đổi giao diện và ký hiệu chuẩn giữa **Windows** (`Ctrl`, `Alt`, `Win`) và **macOS / MacBook** (`Control ⌃`, `Option ⌥`, `Cmd ⌘`, `Shift ⇧`).
-* **Nút gợi ý nhanh 1-Click**: Có sẵn 4 phím tắt phổ biến trong Popup để chọn nhanh chỉ với 1 click.
-
-### 3. 📸 2 Công cụ OCR chụp màn hình & Dịch ảnh siêu tốc:
-* **Screen OCR Overlay**: Kéo chọn trực tiếp vùng màn hình ngay trên trang web đang xem $\rightarrow$ tự động nhận diện chữ (OCR) và dịch tức thì.
-* **Screenshot OCR Full Tab**: Mở tab chụp toàn màn hình độ phân giải cao, hỗ trợ vẽ crop box tùy chỉnh và bộ lọc ảnh sắc nét để nhận diện chính xác nhất.
-* **⚡ Nút kích hoạt 1-Click từ Popup**: Bạn có thể bấm trực tiếp nút **"⚡ Bật ngay"** hoặc **"⚡ Chụp ngay"** trong Popup để quét OCR mà không bắt buộc phải nhớ phím tắt.
-* **Tối ưu hóa Retina Display**: Tự động nhận diện tỷ lệ điểm ảnh vật lý (2x/3x DPR) trên MacBook Air, MacBook Pro để cắt ảnh siêu sắc nét và nhận diện chữ chính xác tuyệt đối.
-
-### 4. 🤖 Tóm tắt văn bản bằng AI (BYOK — Bring Your Own Key):
-* Bôi đen một đoạn văn bản dài rồi nhấn phím tắt **Tóm tắt** *(Mặc định: `Alt+R` / `Option+R`)* $\rightarrow$ popup hiện bản tóm tắt ngắn gọn được viết bằng "Ngôn ngữ dịch đích" đã chọn, kèm badge ngôn ngữ gốc phát hiện được $\rightarrow$ ngôn ngữ đầu ra.
-* **Tích hợp 5 nhà cung cấp AI**: Google Gemini, OpenAI (GPT), DeepSeek, Groq, Anthropic Claude — chọn 1 nhà cung cấp đang dùng qua combobox trong trang Cài đặt.
-* **Nút Settings (⚙️)** ở góc trên phải Popup $\rightarrow$ mở trang Cài đặt riêng, có hướng dẫn từng bước lấy API Key cho nhà cung cấp bạn chọn.
-* **BYOK bắt buộc**: Vì gọi AI tốn phí, extension không có key mặc định dùng chung — bạn tự nhập API Key riêng, được lưu cục bộ trên máy (`chrome.storage.local`), không đi qua máy chủ trung gian nào của extension.
-
-### 5. 📚 Từ điển thông minh & Tra từ chi tiết:
-* **Tra từ đơn**: Tự động hiển thị phiên âm chuẩn (Pinyin / Phonetic), loại từ (*Noun, Verb, Adjective...*), và danh sách tất cả các nét nghĩa chi tiết.
-* **Dịch câu / đoạn văn**: Nhận diện thông minh ngữ cảnh, dịch mượt mà với hơn **15+ ngôn ngữ phổ biến** (*Tiếng Việt, Tiếng Anh, Tiếng Trung, Tiếng Nhật, Tiếng Hàn, Tiếng Pháp, Tiếng Đức...*).
-
-### 6. 🔑 Cấu hình OCR API Key riêng (Bảo mật & Không lo nghẽn Quota):
-* Extension giữ **OCR.space API Key mặc định** để OCR có thể hoạt động ngay sau khi cài đặt.
-* Người dùng vẫn có thể tự nhập **OCR.space API Key riêng** trong Popup để thay thế key mặc định.
-* Hạn mức OCR phụ thuộc chính sách hiện hành của OCR.space; nếu dùng key riêng, hạn mức được tính theo key đó.
-
-### 7. 🎨 Trải nghiệm giao diện cao cấp (Catppuccin Mocha Dark Theme):
-* Popup dịch có thể **kéo thả di chuyển (Draggable)** tự do trên trang web.
-* Nút **sao chép nhanh (1-Click Copy)** kết quả dịch.
-* **Cache 2 tầng siêu tốc (L1 Page Memory + L2 Service Worker Cache)**: Phản hồi kết quả gần như tức thì (< 5ms) đối với các từ đã tra cứu.
+**🇻🇳 [Đọc bằng Tiếng Việt](README.vi.md)**
 
 ---
 
-## ⌨️ Bảng phím tắt mặc định
+## ✨ Key Features
 
-| Tính năng | Windows / Linux | macOS / MacBook | Kích hoạt 1-Click | Mô tả |
+### 1. 🎯 Two text-selection translation modes (pick one):
+* **Auto Translate**: Select any text → the moment you release the mouse, a translation popup instantly appears next to your cursor.
+* **Shortcut Translate**: Selecting text does **not** auto-pop up (so it won't distract you while reading). The popup only appears when you press your chosen shortcut (e.g. `Alt+T`, `Ctrl+Alt`, `Ctrl+Win`...), right under the selected text.
+* **Disable both**: Turn off text-selection translation entirely when you don't need it.
+
+### 2. ⌨️ Fully customizable shortcuts for all 3 features:
+* **Independent, assignable shortcuts for 3 features**:
+  1. **Text selection translate** *(default: `Alt+T` / `Option+T`)*.
+  2. **Screen OCR Overlay** *(default: `Ctrl+Shift+X` / `Cmd+Shift+X`)*.
+  3. **Screenshot OCR Full Tab** *(default: `Alt+Shift+S` / `Option+Shift+S`)*.
+* **Modifier-only shortcuts supported (no letter key needed)**: `Ctrl+Alt`, `Ctrl+Win`, `Alt+Shift`, `Ctrl+Shift`, `Control+Option`...
+* **🛡️ Smart conflict detection (Anti-Conflict)**: Automatically detects if you assign the same shortcut to two different features → instantly shows a red warning and reverts to the safe default.
+* **Automatic macOS detection**: Automatically switches the UI and key labels between **Windows** (`Ctrl`, `Alt`, `Win`) and **macOS / MacBook** (`Control ⌃`, `Option ⌥`, `Cmd ⌘`, `Shift ⇧`).
+* **1-click quick presets**: 4 popular shortcut presets available in the Popup for instant assignment.
+
+### 3. 📸 Two screen-capture OCR & translation tools:
+* **Screen OCR Overlay**: Drag-select any region directly on the web page you're viewing → instantly recognizes text (OCR) and translates it.
+* **Screenshot OCR Full Tab**: Opens a high-resolution full-tab screenshot with a custom crop box and sharpening filters for the most accurate recognition.
+* **⚡ 1-click activation from the Popup**: Trigger OCR directly with the **"⚡ Activate now"** or **"⚡ Capture now"** buttons in the Popup — no need to remember the shortcut.
+* **Retina Display optimized**: Automatically detects the physical pixel ratio (2x/3x DPR) on MacBook Air/Pro to crop and recognize text with pixel-perfect sharpness.
+
+### 4. 🤖 AI Text Summarization (BYOK — Bring Your Own Key):
+* Select a long passage and press the **Summarize** shortcut *(default: `Alt+R` / `Option+R`)* → a popup shows a concise summary written in your chosen "target language", with a badge showing detected source language → output language.
+* **5 AI providers supported**: Google Gemini, OpenAI (GPT), DeepSeek, Groq, Anthropic Claude — pick the one you use via the combobox on the Options page.
+* **Settings button (⚙️)** in the top-right of the Popup → opens a dedicated Options page with step-by-step instructions for getting an API key for your chosen provider.
+* **BYOK required**: Since calling an AI API costs money, the extension ships with no shared default key — you enter your own API key, stored locally on your machine (`chrome.storage.local`), never sent through any intermediary server.
+
+### 5. 📚 Smart Dictionary & Detailed Word Lookup:
+* **Single-word lookup**: Automatically shows standard phonetics (Pinyin/Phonetic), part of speech (*Noun, Verb, Adjective...*), and a full list of detailed meanings.
+* **Sentence/paragraph translation**: Smart context recognition, fluent translation across **15+ popular languages** (Vietnamese, English, Chinese, Japanese, Korean, French, German...).
+
+### 6. 🔑 Custom OCR API Key (Security & Quota Protection):
+* The extension ships with a **default OCR.space API key** so OCR works right out of the box after installation.
+* You can still enter your **own OCR.space API key** in the Popup to replace the default one.
+* OCR quota depends on OCR.space's current policy; using your own key means the quota is tracked against that key instead.
+
+### 7. 🎨 Premium UI experience (Catppuccin Mocha Dark Theme):
+* The translation popup is **freely draggable** anywhere on the page.
+* **1-click copy** button for the translated result.
+* **2-tier ultra-fast cache (L1 page memory + L2 service worker cache)**: Near-instant results (< 5ms) for words you've already looked up.
+
+---
+
+## ⌨️ Default Shortcut Table
+
+| Feature | Windows / Linux | macOS / MacBook | 1-Click Trigger | Description |
 | :--- | :---: | :---: | :---: | :--- |
-| **Dịch chữ bôi đen** *(Khi bật mode Phím tắt)* | `Alt + T` *(hoặc `Ctrl + Alt`)* | `Option ⌥ + T` *(hoặc `Control ⌃ + Option ⌥`)* | — | Bôi đen chữ rồi nhấn phím để hiện popup dịch |
-| **Tóm tắt AI** *(BYOK, luôn hoạt động)* | `Alt + R` | `Option ⌥ + R` | — | Bôi đen đoạn văn rồi nhấn phím để AI tóm tắt |
-| **Screen OCR Overlay** | `Ctrl + Shift + X` | `Cmd ⌘ + Shift ⇧ + X` | Nút **"⚡ Bật ngay"** | Bật lớp phủ overlay để quét chữ trên ảnh/video |
-| **Screenshot OCR Full Tab** | `Alt + Shift + S` | `Option ⌥ + Shift ⇧ + S` | Nút **"⚡ Chụp ngay"** | Mở tab chụp full màn hình để crop & dịch |
-| **Đóng Popup / Hủy OCR** | `Escape` | `Escape` | Nút **"✕"** | Tắt nhanh popup hoặc thoát chế độ OCR |
+| **Selected text translate** *(Shortcut mode only)* | `Alt + T` *(or `Ctrl + Alt`)* | `Option ⌥ + T` *(or `Control ⌃ + Option ⌥`)* | — | Select text then press the shortcut to show the translation popup |
+| **AI Summarize** *(BYOK, always active)* | `Alt + R` | `Option ⌥ + R` | — | Select a passage then press the shortcut for an AI summary |
+| **Screen OCR Overlay** | `Ctrl + Shift + X` | `Cmd ⌘ + Shift ⇧ + X` | **"⚡ Activate now"** button | Turns on the drag-select overlay to scan text on images/video |
+| **Screenshot OCR Full Tab** | `Alt + Shift + S` | `Option ⌥ + Shift ⇧ + S` | **"⚡ Capture now"** button | Opens a full-tab screenshot tab to crop & translate |
+| **Close popup / Cancel OCR** | `Escape` | `Escape` | **"✕"** button | Quickly dismiss the popup or exit OCR mode |
 
 ---
 
-## 🚀 Hướng dẫn cài đặt (Installation)
+## 🚀 Installation Guide
 
-1. **Tải mã nguồn về máy**:
+1. **Clone the source code**:
    ```bash
-   git clone https://github.com/tientho201/Highlight-Word-Translate.git
+   git clone https://github.com/tientho201/Extention-Highlight-Word-Translate.git
    ```
-   *(hoặc tải file ZIP về và giải nén ra một thư mục)*.
+   *(or download the ZIP file and extract it into a folder)*.
 
-2. **Cài đặt vào Google Chrome**:
-   * Mở Google Chrome và truy cập vào đường dẫn: `chrome://extensions/`
-   * Bật công tắc **Chế độ dành cho nhà phát triển (Developer mode)** ở góc trên bên phải.
-   * Bấm vào nút **Tải tiện ích đã giải nén (Load unpacked)** ở góc trên bên trái.
-   * Chọn thư mục `Highlight-Word-Translate` vừa tải về.
+2. **Install into Google Chrome**:
+   * Open Google Chrome and navigate to: `chrome://extensions/`
+   * Turn on **Developer mode** in the top-right corner.
+   * Click **Load unpacked** in the top-left corner.
+   * Select the `Highlight-Word-Translate` folder you just downloaded.
 
-3. **Ghim và sử dụng**:
-   * Bấm vào biểu tượng mảnh ghép 🧩 trên thanh công cụ của Chrome $\rightarrow$ Ghim extension **Highlight Word Translate** để mở menu cài đặt bất kỳ lúc nào!
+3. **Pin and use it**:
+   * Click the puzzle-piece icon 🧩 on Chrome's toolbar → pin **Highlight Word Translate** so you can open its settings menu anytime!
 
-4. **Nếu dùng MacBook và OCR không chụp được màn hình**:
-   * Mở **System Settings $\rightarrow$ Privacy & Security $\rightarrow$ Screen & System Audio Recording**.
-   * Bật quyền cho **Google Chrome**, sau đó thoát hẳn Chrome và mở lại.
-   * Có thể kiểm tra hoặc gán lại phím tắt tại `chrome://extensions/shortcuts`.
-
----
-
-## 🔑 Hướng dẫn lấy OCR API Key miễn phí (Tùy chọn)
-
-Để đảm bảo tính năng OCR chụp màn hình hoạt động ổn định và không bị nghẽn hạn ngạch:
-1. Truy cập trang đăng ký miễn phí của OCR.space: [https://ocr.space/ocrapi/freekey](https://ocr.space/ocrapi/freekey)
-2. Nhập Email và Tên của bạn $\rightarrow$ Nhấn **Register Free API Key**.
-3. Mở Email để lấy mã API Key (dạng `K8xxxxxxxxxxxxx`).
-4. Mở Popup của extension $\rightarrow$ Dán key vào ô **OCR API Key** nếu muốn dùng key riêng. Nếu để trống, extension sẽ tiếp tục sử dụng API key mặc định.
+4. **If you're on a MacBook and OCR can't capture the screen**:
+   * Open **System Settings → Privacy & Security → Screen & System Audio Recording**.
+   * Grant permission to **Google Chrome**, then fully quit and reopen Chrome.
+   * You can check or reassign the global shortcut at `chrome://extensions/shortcuts`.
 
 ---
 
-## 📂 Cấu trúc mã nguồn (Project Structure)
+## 🔑 Getting a Free OCR API Key (Optional)
+
+To keep the screen-capture OCR feature stable and avoid hitting rate limits:
+1. Visit OCR.space's free registration page: [https://ocr.space/ocrapi/freekey](https://ocr.space/ocrapi/freekey)
+2. Enter your email and name → click **Register Free API Key**.
+3. Check your email for the API key (format `K8xxxxxxxxxxxxx`).
+4. Open the extension's Popup → paste the key into the **OCR API Key** field if you want to use your own. Leave it blank to keep using the default key.
+
+---
+
+## 📂 Project Structure
 
 ```
 Highlight-Word-Translate/
-├── manifest.json        # File cấu hình Extension Manifest V3
-├── background.js        # Service Worker xử lý Google GTX API Router, L2 Cache, OCR Dispatcher
-├── content.js           # Content script điều khiển popup tooltip, bắt bôi đen chuột & 3 phím tắt
-├── content.css          # Giao diện Scoped CSS cho popup tooltip và OCR overlay trên web
-├── crop.html            # Giao diện trang chụp & cắt ảnh màn hình chất lượng cao
-├── crop.js              # Xử lý canvas crop 2D, scale pixel ratio, OCR filter & kết quả dịch
-├── popup.html           # Giao diện menu cài đặt (Toggles, 3 Custom Shortcut Recorders, OCR Key)
-├── popup.css            # Styling giao diện Popup (Catppuccin Theme, Kbd badges, Error shakes)
-├── popup.js             # Logic quản lý 4 phím tắt, chống trùng phím, và lưu trữ cấu hình
-├── options.html         # Trang Cài đặt AI Tóm tắt (chọn nhà cung cấp, hướng dẫn lấy API Key)
-├── options.css          # Styling trang Cài đặt (Catppuccin Theme, dạng full-tab)
-├── options.js           # Logic chọn provider AI, lưu/đọc API Key riêng theo từng provider (BYOK)
-├── icons/               # Bộ icon ứng dụng (16x16, 48x48, 128x128)
-└── README.md            # Tài liệu hướng dẫn sử dụng dự án
+├── manifest.json        # Manifest V3 configuration file
+├── background.js        # Service worker: Google GTX API router, L2 cache, OCR dispatcher
+├── content.js            # Content script: popup tooltip, mouse-selection & shortcut handling
+├── content.css           # Scoped CSS for the popup tooltip and in-page OCR overlay
+├── crop.html              # Full-screen screenshot capture & crop UI
+├── crop.js                # 2D canvas cropping, pixel-ratio scaling, OCR filter & translation result
+├── popup.html            # Settings menu UI (toggles, 3 shortcut recorders, OCR key)
+├── popup.css              # Popup styling (Catppuccin theme, kbd badges, error shakes)
+├── popup.js                # Manages 4 shortcuts, conflict detection, and settings persistence
+├── options.html           # AI Summarize settings page (provider picker, API key instructions)
+├── options.css             # Options page styling (Catppuccin theme, full-tab layout)
+├── options.js               # Provider selection logic, reads/writes per-provider API keys (BYOK)
+├── icons/                    # App icon set (16x16, 48x48, 128x128)
+└── README.md               # This document
 ```
 
 ---
 
-## 🔒 Quyền hạn & Bảo mật (Permissions & Privacy)
+## 🔒 Permissions & Privacy
 
-Extension tuân thủ nghiêm ngặt các tiêu chuẩn bảo mật của Chrome Manifest V3:
-* `storage`: Lưu trữ cài đặt người dùng (ngôn ngữ đích, chế độ dịch, 3 phím tắt tùy chỉnh) cục bộ trên máy.
-* `activeTab` & `tabs`: Cho phép chụp ảnh màn hình của tab hiện tại khi người dùng chủ động kích hoạt tính năng OCR.
-* `clipboardWrite`: Hỗ trợ tính năng sao chép 1-click kết quả dịch vào bộ nhớ tạm.
-* `host_permissions` (`<all_urls>`): Cần thiết để hàm chụp ảnh màn hình `captureVisibleTab` hoạt động trên mọi trang web khi nhấn phím tắt.
-* **Không có máy chủ riêng để lưu lịch sử**: Extension không duy trì máy chủ riêng và không theo dõi lịch sử duyệt web. Tuy nhiên, văn bản người dùng chọn được gửi tới Google Translate để dịch; ảnh vùng chọn được gửi tới OCR.space khi dùng OCR; và khi dùng tính năng **Tóm tắt AI**, văn bản bôi đen được gửi trực tiếp tới máy chủ của nhà cung cấp AI (Gemini/OpenAI/DeepSeek/Groq/Claude) mà người dùng đã chọn và tự nhập API Key. Extension có thể sử dụng API key OCR mặc định hoặc key riêng do người dùng nhập; riêng API Key cho tính năng Tóm tắt AI **luôn phải do người dùng tự cấu hình (BYOK)**, không có key mặc định dùng chung. Người dùng nên xem chính sách riêng tư và điều khoản của các dịch vụ này trước khi sử dụng.
+This extension strictly follows Chrome Manifest V3 security standards:
+* `storage`: Stores your settings (target language, translation mode, custom shortcuts) locally on your device.
+* `activeTab` & `tabs`: Allows capturing a screenshot of the current tab when you actively trigger an OCR feature.
+* `clipboardWrite`: Powers the 1-click copy feature for translation results.
+* `host_permissions` (`<all_urls>`): Required for `captureVisibleTab` to work on any website when the shortcut is pressed.
+* **No private server to log your history**: The extension does not run its own server and does not track your browsing history. However, the text you select is sent to Google Translate for translation; the selected image region is sent to OCR.space when using OCR; and when using the **AI Summarize** feature, the selected text is sent directly to the servers of the AI provider (Gemini/OpenAI/DeepSeek/Groq/Claude) you chose and configured your own API key for. The extension may use a default OCR API key or your own; the API key for AI Summarize **must always be configured by you (BYOK)** — there is no shared default key for that feature. Please review the privacy policy and terms of the relevant services before using them.
 
 ---
 
-## 📄 Giấy phép (License)
+## 📄 License
 
-Dự án được phân phối dưới giấy phép **MIT License**. Bạn hoàn toàn có thể tự do sử dụng, chỉnh sửa và phát triển thêm.
+This project is distributed under the **MIT License**. Feel free to use, modify, and build on it.
+
+---
+
+## ⭐ Support this project
+
+If this extension saves you time, please consider giving it a star on GitHub — it helps other people discover the project and motivates further development!
+
+**👉 [Star this repo on GitHub](https://github.com/tientho201/Extention-Highlight-Word-Translate)**
