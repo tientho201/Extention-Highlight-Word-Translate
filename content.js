@@ -719,7 +719,10 @@ document.addEventListener("mousedown", e => {
   }
 }, { capture: true });
 
-document.addEventListener("scroll", () => { hideTooltip(); }, { passive: true });
+// Tooltip is position:absolute in page coordinates (see positionTooltip),
+// so it naturally scrolls along with the page content — no need to hide it
+// on scroll (matches Google Translate's popup behavior, which also stays
+// open while the page is scrolled).
 
 // ============================================================
 // OCR Capture Feature  (Ctrl+Shift+X)
@@ -749,10 +752,19 @@ function activateOCRCapture() {
   ocrOverlay.id = "limn-ocr-overlay";
 
   // Canvas — draws the dimming veil + selection rectangle
+  //
+  // The canvas's internal pixel buffer (width/height attributes) MUST match
+  // the viewport 1:1, because CSS forces its rendered box to 100% of the
+  // fixed full-viewport #limn-ocr-overlay container (see content.css), and
+  // all drawing coordinates (mouse clientX/clientY) are in CSS/viewport
+  // pixels. Previously this was floored to a 1920×1080 minimum, so on any
+  // screen smaller than that the browser had to scale the bitmap down to
+  // fit the real viewport — shifting the drawn selection box away from the
+  // actual mouse position.
   ocrCanvas        = document.createElement("canvas");
   ocrCanvas.id     = "limn-ocr-canvas";
-  ocrCanvas.width  = Math.max(window.innerWidth || 0, document.documentElement?.clientWidth || 0, 1920);
-  ocrCanvas.height = Math.max(window.innerHeight || 0, document.documentElement?.clientHeight || 0, 1080);
+  ocrCanvas.width  = window.innerWidth  || document.documentElement?.clientWidth  || 1920;
+  ocrCanvas.height = window.innerHeight || document.documentElement?.clientHeight || 1080;
   ocrCtx           = ocrCanvas.getContext("2d");
 
   // Hint bar at the top
