@@ -501,24 +501,27 @@ function parseSummaryResponse(raw) {
   return { summary: cleaned, detectedLang: null };
 }
 
-async function summarizeWithGemini(text, targetLang, apiKey) {
-  const model = "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+async function summarizeWithGemini(text, targetLang, apiKey, model) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ parts: [{ text: buildSummaryPrompt(text, targetLang) }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.3 },
+      generationConfig: { responseMimeType: "application/json" },
     }),
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json?.error?.message ?? `Gemini HTTP ${res.status}`);
-  const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  const parts = json?.candidates?.[0]?.content?.parts ?? [];
+  const raw = parts
+    .filter(part => !part.thought)
+    .map(part => part.text ?? "")
+    .join("");
   return parseSummaryResponse(raw);
 }
 
-async function summarizeWithOpenAI(text, targetLang, apiKey) {
+async function summarizeWithOpenAI(text, targetLang, apiKey, model) {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -526,10 +529,9 @@ async function summarizeWithOpenAI(text, targetLang, apiKey) {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model,
       messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
       response_format: { type: "json_object" },
-      temperature: 0.3,
     }),
   });
   const json = await res.json();
@@ -538,7 +540,7 @@ async function summarizeWithOpenAI(text, targetLang, apiKey) {
   return parseSummaryResponse(raw);
 }
 
-async function summarizeWithDeepSeek(text, targetLang, apiKey) {
+async function summarizeWithDeepSeek(text, targetLang, apiKey, model) {
   const res = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
     headers: {
@@ -546,9 +548,10 @@ async function summarizeWithDeepSeek(text, targetLang, apiKey) {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "deepseek-chat",
+      model,
       messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
       response_format: { type: "json_object" },
+      thinking: { type: "disabled" },
       temperature: 0.3,
     }),
   });
@@ -558,7 +561,7 @@ async function summarizeWithDeepSeek(text, targetLang, apiKey) {
   return parseSummaryResponse(raw);
 }
 
-async function summarizeWithGroq(text, targetLang, apiKey) {
+async function summarizeWithGroq(text, targetLang, apiKey, model) {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -566,7 +569,7 @@ async function summarizeWithGroq(text, targetLang, apiKey) {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
+      model,
       messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
       temperature: 0.3,
     }),
@@ -577,7 +580,7 @@ async function summarizeWithGroq(text, targetLang, apiKey) {
   return parseSummaryResponse(raw);
 }
 
-async function summarizeWithClaude(text, targetLang, apiKey) {
+async function summarizeWithClaude(text, targetLang, apiKey, model) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -587,24 +590,31 @@ async function summarizeWithClaude(text, targetLang, apiKey) {
       "anthropic-dangerous-direct-browser-access": "true",
     },
     body: JSON.stringify({
-      model: "claude-3-5-haiku-latest",
+      model,
       max_tokens: 1024,
       messages: [{ role: "user", content: buildSummaryPrompt(text, targetLang) }],
     }),
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json?.error?.message ?? `Claude HTTP ${res.status}`);
-  const raw = json?.content?.[0]?.text ?? "";
+  const raw = (json?.content ?? [])
+    .filter(block => block.type === "text")
+    .map(block => block.text ?? "")
+    .join("");
   return parseSummaryResponse(raw);
 }
 
 const SUMMARY_PROVIDERS = {
-  gemini:   { label: "Google Gemini", fn: summarizeWithGemini },
-  openai:   { label: "OpenAI",        fn: summarizeWithOpenAI },
-  deepseek: { label: "DeepSeek",      fn: summarizeWithDeepSeek },
-  groq:     { label: "Groq",          fn: summarizeWithGroq },
-  claude:   { label: "Anthropic Claude", fn: summarizeWithClaude },
+  gemini:   { label: "Google Gemini",    defaultModel: "gemini-3.8-flash",     fn: summarizeWithGemini },
+  openai:   { label: "OpenAI",           defaultModel: "gpt-6-luna",          fn: summarizeWithOpenAI },
+  deepseek: { label: "DeepSeek",         defaultModel: "deepseek-flash",      fn: summarizeWithDeepSeek },
+  groq:     { label: "Groq",             defaultModel: "openai/gpt-oss-120b", fn: summarizeWithGroq },
+  claude:   { label: "Anthropic Claude", defaultModel: "claude-haiku-5-5",    fn: summarizeWithClaude },
 };
+
+// Keep `defaultModel` in sync with PROVIDERS[*].defaultModel in options.js.
+// Users can override the model per provider in the Options page
+// (chrome.storage.local → summarizeModels).
 
 /**
  * Summarize `text` into `targetLang` using the provider configured by the
@@ -612,7 +622,7 @@ const SUMMARY_PROVIDERS = {
  * when no provider/API key has been configured yet.
  */
 async function summarize(text, targetLang) {
-  const data = await chrome.storage.local.get(["summarizeProvider", "summarizeApiKeys"]);
+  const data = await chrome.storage.local.get(["summarizeProvider", "summarizeApiKeys", "summarizeModels"]);
   const providerKey = data.summarizeProvider;
   const provider = providerKey && SUMMARY_PROVIDERS[providerKey];
 
@@ -625,7 +635,8 @@ async function summarize(text, targetLang) {
     throw new Error(`Chưa cấu hình API Key cho ${provider.label}. Vào ⚙️ Cài đặt để thêm API Key.`);
   }
 
-  const { summary, detectedLang } = await provider.fn(text, targetLang, apiKey);
+  const model = (data.summarizeModels?.[providerKey]?.trim() || provider.defaultModel).replace(/^models\//, "");
+  const { summary, detectedLang } = await provider.fn(text, targetLang, apiKey, model);
 
   return {
     ok: true,
@@ -634,7 +645,127 @@ async function summarize(text, targetLang) {
     detectedLang: detectedLang || "auto",
     targetLang,
     provider: provider.label,
+    model,
   };
+}
+
+// ============================================================
+// ⑥ Provider model listing — used by the Options page picker
+// ============================================================
+
+async function fetchProviderJSON(url, options, label) {
+  const res = await fetch(url, options);
+  let json = null;
+  try {
+    json = await res.json();
+  } catch (_) {
+    // Non-JSON error body — fall back to the HTTP status below.
+  }
+  if (!res.ok) {
+    const message =
+      json?.error?.message ??
+      (Array.isArray(json?.error) ? json.error[0]?.message : null) ??
+      json?.message ??
+      `${label} HTTP ${res.status}`;
+    throw new Error(message);
+  }
+  return json ?? {};
+}
+
+function uniqueSortedModels(models) {
+  return [...new Set(models.filter(Boolean).map(String))]
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Ask the provider for the models available to the given API key.
+ * Runs in the service worker so the requests are not blocked by CORS.
+ *
+ * @param {string} providerKey  gemini | openai | deepseek | groq | claude
+ * @param {string} passedKey    API key from the Options page (falls back to storage)
+ * @returns {Promise<string[]>} model IDs suitable for chat/summarization
+ */
+async function listModels(providerKey, passedKey) {
+  let key = String(passedKey || "").trim();
+  if (!key) {
+    const stored = await chrome.storage.local.get("summarizeApiKeys");
+    key = String(stored.summarizeApiKeys?.[providerKey] || "").trim();
+  }
+  if (!key) throw new Error("Chưa nhập API Key để tải danh sách model.");
+
+  if (providerKey === "gemini") {
+    const models = [];
+    let pageToken = "";
+    for (let page = 0; page < 10; page++) {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=" +
+        encodeURIComponent(key) +
+        (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+      const json = await fetchProviderJSON(url, {}, "Gemini");
+      for (const model of json.models ?? []) {
+        const name = String(model.name ?? "").replace(/^models\//, "");
+        const methods = model.supportedGenerationMethods ?? [];
+        if (!name || !methods.includes("generateContent")) continue;
+        // Skip TTS / image / embedding / live models — not useful for text summaries.
+        if (/(tts|image|embedding|live|audio|robotics|veo|imagen|lyria|nano-banana)/i.test(name)) continue;
+        models.push(name);
+      }
+      if (!json.nextPageToken) break;
+      pageToken = json.nextPageToken;
+    }
+    return uniqueSortedModels(models);
+  }
+
+  if (providerKey === "openai") {
+    const json = await fetchProviderJSON("https://api.openai.com/v1/models", {
+      headers: { Authorization: `Bearer ${key}` },
+    }, "OpenAI");
+    const ids = (json.data ?? []).map(model => model.id);
+    // The /v1/models endpoint lists every model type; keep chat-like models only.
+    return uniqueSortedModels(ids.filter(id =>
+      id && !/(embedding|moderation|whisper|tts|dall-e|sora|audio|realtime|transcribe|speech|image|live|codex|search|computer-use|deep-research)/i.test(id)
+    ));
+  }
+
+  if (providerKey === "deepseek") {
+    const json = await fetchProviderJSON("https://api.deepseek.com/models", {
+      headers: { Authorization: `Bearer ${key}` },
+    }, "DeepSeek");
+    return uniqueSortedModels((json.data ?? []).map(model => model.id));
+  }
+
+  if (providerKey === "groq") {
+    const json = await fetchProviderJSON("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${key}` },
+    }, "Groq");
+    const ids = (json.data ?? []).map(model => model.id);
+    return uniqueSortedModels(ids.filter(id =>
+      id && !/(whisper|tts|distil|guard|playai|speech|asr)/i.test(id)
+    ));
+  }
+
+  if (providerKey === "claude") {
+    const models = [];
+    let afterId = "";
+    for (let page = 0; page < 10; page++) {
+      const url = "https://api.anthropic.com/v1/models?limit=100" +
+        (afterId ? "&after_id=" + encodeURIComponent(afterId) : "");
+      const json = await fetchProviderJSON(url, {
+        headers: {
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true",
+        },
+      }, "Claude");
+      for (const model of json.data ?? []) {
+        if (model.id) models.push(model.id);
+      }
+      if (!json.has_more || !json.last_id) break;
+      afterId = json.last_id;
+    }
+    return uniqueSortedModels(models);
+  }
+
+  throw new Error("Nhà cung cấp AI không hợp lệ.");
 }
 
 // ============================================================
@@ -673,6 +804,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     summarize(text, targetLang)
       .then(result => sendResponse(result))
+      .catch(err => sendResponse({ ok: false, error: err.message }));
+
+    return true; // keep channel open for async response
+  }
+
+  // List available models for a provider (Options page model picker)
+  if (message.type === "LIST_MODELS") {
+    const { provider, apiKey } = message;
+
+    listModels(provider, apiKey)
+      .then(models => sendResponse({ ok: true, models }))
       .catch(err => sendResponse({ ok: false, error: err.message }));
 
     return true; // keep channel open for async response
