@@ -38,10 +38,12 @@
 * Bôi đen một đoạn văn bản dài rồi nhấn phím tắt **Tóm tắt** *(Mặc định: `Alt+R` / `Option+R`)* $\rightarrow$ popup hiện bản tóm tắt ngắn gọn được viết bằng "Ngôn ngữ dịch đích" đã chọn, kèm badge ngôn ngữ gốc phát hiện được $\rightarrow$ ngôn ngữ đầu ra.
 * **Tích hợp 5 nhà cung cấp AI**: Google Gemini, OpenAI (GPT), DeepSeek, Groq, Anthropic Claude — chọn 1 nhà cung cấp đang dùng qua combobox trong trang Cài đặt.
 * **Nút Settings (⚙️)** ở góc trên phải Popup $\rightarrow$ mở trang Cài đặt riêng, có hướng dẫn từng bước lấy API Key cho nhà cung cấp bạn chọn.
+* **Tùy chọn model**: Trang Cài đặt có thể tải danh sách model mà API Key của bạn được phép dùng để chọn, hoặc bạn tự nhập model ID tùy chỉnh. Chọn **"Mặc định"** để dùng model mặc định của extension. Mặc định hiện tại: Gemini 3.8 Flash, GPT-6 Luna, DeepSeek Flash, Groq GPT-OSS 120B và Claude Haiku 5.5 — bạn có thể đổi bất cứ lúc nào nếu nhà cung cấp ra mắt hoặc ngừng cung cấp model.
 * **BYOK bắt buộc**: Vì gọi AI tốn phí, extension không có key mặc định dùng chung — bạn tự nhập API Key riêng, được lưu cục bộ trên máy (`chrome.storage.local`), không đi qua máy chủ trung gian nào của extension.
 
 ### 5. 📚 Từ điển thông minh & Tra từ chi tiết:
 * **Tra từ đơn**: Tự động hiển thị phiên âm chuẩn (Pinyin / Phonetic), loại từ (*Noun, Verb, Adjective...*), và danh sách tất cả các nét nghĩa chi tiết.
+* **Phát âm (🔊)**: Nút loa ở header popup — và cạnh dòng phiên âm khi có — chỉ đọc phần văn bản gốc bạn đã bôi đen (không đọc bản dịch), dùng Web Speech API / giọng sẵn có của hệ điều hành.
 * **Dịch câu / đoạn văn**: Nhận diện thông minh ngữ cảnh, dịch mượt mà với hơn **15+ ngôn ngữ phổ biến** (*Tiếng Việt, Tiếng Anh, Tiếng Trung, Tiếng Nhật, Tiếng Hàn, Tiếng Pháp, Tiếng Đức...*).
 
 ### 6. 🔑 Cấu hình OCR API Key riêng (Bảo mật & Không lo nghẽn Quota):
@@ -117,7 +119,7 @@ Highlight-Word-Translate/
 ├── popup.js             # Logic quản lý 4 phím tắt, chống trùng phím, và lưu trữ cấu hình
 ├── options.html         # Trang Cài đặt AI Tóm tắt (chọn nhà cung cấp, hướng dẫn lấy API Key)
 ├── options.css          # Styling trang Cài đặt (Catppuccin Theme, dạng full-tab)
-├── options.js           # Logic chọn provider AI, lưu/đọc API Key riêng theo từng provider (BYOK)
+├── options.js           # Logic chọn provider AI, lưu/đọc API Key riêng (BYOK) và tùy chọn model theo từng provider
 ├── icons/               # Bộ icon ứng dụng (16x16, 48x48, 128x128)
 └── README.md            # Tài liệu hướng dẫn sử dụng dự án
 ```

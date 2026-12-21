@@ -87,6 +87,12 @@ let dragOffsetY  = 0;
 // Text ready to be copied (set after each result render)
 let currentCopyText = "";
 
+// Source text for the speaker buttons (never the translation)
+let currentSpeakText = "";
+let currentSpeakLang = "";
+let isSpeaking = false;
+let speechSession = 0;
+
 // OCR state — true while the user is rubber-band selecting a screen region
 let ocrDragging  = false;
 
@@ -152,6 +158,14 @@ chrome.storage.onChanged.addListener(changes => {
   if (changes.ocrScreenshotShortcut !== undefined) ocrScreenshotShortcut = changes.ocrScreenshotShortcut.newValue;
   if (changes.summarizeShortcut      !== undefined) summarizeShortcut      = changes.summarizeShortcut.newValue;
   if (changes.targetLang             !== undefined) targetLang             = changes.targetLang.newValue;
+
+  // Summaries are cached per page (L1). Drop them when the provider or model
+  // changes so the next summarize request uses the new configuration.
+  if (changes.summarizeProvider !== undefined || changes.summarizeModels !== undefined) {
+    for (const key of [...L1_CACHE.keys()]) {
+      if (key.startsWith("summary::")) L1_CACHE.delete(key);
+    }
+  }
 });
 
 // ============================================================
@@ -168,6 +182,166 @@ function escHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+// ============================================================
+// Text-to-speech (Web Speech API) — reads the SOURCE text only
+// ============================================================
+
+const SPEAKER_SVG =
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">` +
+  `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>` +
+  `<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>` +
+  `<path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+
+const STOP_SVG =
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">` +
+  `<rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>`;
+
+// Map ISO language codes returned by Google / the AI providers to the
+// BCP-47 tags that the Web Speech API expects.
+const SPEECH_LANG_MAP = {
+  vi: "vi-VN", en: "en-US", zh: "zh-CN", "zh-cn": "zh-CN", "zh-tw": "zh-TW", "zh-hk": "zh-HK",
+  ja: "ja-JP", ko: "ko-KR", fr: "fr-FR", de: "de-DE", es: "es-ES", pt: "pt-BR",
+  ru: "ru-RU", ar: "ar-SA", hi: "hi-IN", th: "th-TH", id: "id-ID",
+  it: "it-IT", nl: "nl-NL", tr: "tr-TR", pl: "pl-PL",
+};
+
+function speechSupported() {
+  return typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    typeof SpeechSynthesisUtterance !== "undefined";
+}
+
+function getSpeechLang(code) {
+  const raw = String(code || "").trim();
+  if (!raw || raw === "auto" || raw === "?") {
+    return navigator.language || "en-US";
+  }
+  const lower = raw.toLowerCase();
+  return SPEECH_LANG_MAP[lower] || SPEECH_LANG_MAP[lower.split("-")[0]] || raw;
+}
+
+function pickSpeechVoice(lang) {
+  try {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    const wanted = lang.toLowerCase();
+    const base = wanted.split("-")[0];
+    return voices.find(v => v.lang.toLowerCase() === wanted)
+      || voices.find(v => v.lang.toLowerCase().startsWith(base + "-"))
+      || voices.find(v => v.lang.toLowerCase() === base)
+      || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** Split long text into short utterances (Chrome may cut off long speech). */
+function splitForSpeech(text) {
+  const MAX = 180;
+  if (text.length <= MAX) return [text];
+
+  const sentences = text.split(/(?<=[.!?。！？\n])\s*/);
+  const chunks = [];
+  let buffer = "";
+
+  for (const sentence of sentences) {
+    if (!sentence) continue;
+    if (buffer && (buffer + sentence).length > MAX) {
+      chunks.push(buffer.trim());
+      buffer = sentence;
+    } else {
+      buffer += sentence;
+    }
+  }
+  if (buffer.trim()) chunks.push(buffer.trim());
+
+  // Hard-split any single huge sentence (e.g. text without punctuation).
+  const result = [];
+  for (const chunk of chunks) {
+    for (let i = 0; i < chunk.length; i += MAX) {
+      result.push(chunk.slice(i, i + MAX));
+    }
+  }
+  return result.filter(Boolean);
+}
+
+function speakButtonHtml(extraClass = "") {
+  const cls = `limn-speak-btn${extraClass ? " " + extraClass : ""}`;
+  return `<button type="button" class="${cls}" aria-label="Đọc văn bản gốc" title="Đọc phần đã bôi đen" disabled>${SPEAKER_SVG}</button>`;
+}
+
+function updateSpeakButtons() {
+  const supported = speechSupported();
+  const enabled = supported && Boolean(currentSpeakText);
+
+  document.querySelectorAll("#limn-translate-tooltip .limn-speak-btn").forEach(btn => {
+    btn.disabled = !enabled;
+    btn.classList.toggle("limn-speaking", isSpeaking);
+    btn.title = !supported
+      ? "Trình duyệt không hỗ trợ đọc văn bản"
+      : (isSpeaking ? "Dừng đọc" : "Đọc phần đã bôi đen");
+    btn.innerHTML = isSpeaking ? STOP_SVG : SPEAKER_SVG;
+  });
+}
+
+function stopSpeaking() {
+  speechSession++;
+  if (speechSupported()) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
+  isSpeaking = false;
+  updateSpeakButtons();
+}
+
+function setSpeakSource(text, lang) {
+  currentSpeakText = String(text || "").trim();
+  currentSpeakLang = lang || "";
+  updateSpeakButtons();
+}
+
+function clearSpeakSource() {
+  currentSpeakText = "";
+  currentSpeakLang = "";
+  stopSpeaking();
+}
+
+function toggleSpeaking() {
+  if (isSpeaking) {
+    stopSpeaking();
+    return;
+  }
+  if (!currentSpeakText || !speechSupported()) return;
+
+  const lang = getSpeechLang(currentSpeakLang);
+  const voice = pickSpeechVoice(lang);
+  const chunks = splitForSpeech(currentSpeakText);
+  const session = ++speechSession;
+
+  try {
+    isSpeaking = true;
+    updateSpeakButtons();
+
+    chunks.forEach((chunk, index) => {
+      const utterance = new SpeechSynthesisUtterance(chunk);
+      utterance.lang = lang;
+      if (voice) utterance.voice = voice;
+      if (index === chunks.length - 1) {
+        const finish = () => {
+          if (session !== speechSession) return;
+          isSpeaking = false;
+          updateSpeakButtons();
+        };
+        utterance.onend = finish;
+        utterance.onerror = finish;
+      }
+      window.speechSynthesis.speak(utterance);
+    });
+  } catch (_) {
+    isSpeaking = false;
+    updateSpeakButtons();
+  }
 }
 
 // ============================================================
@@ -221,6 +395,7 @@ function renderSearchResult(entries, translated, phonetic, detectedLang) {
       <div class="limn-pinyin-section">
         <span class="limn-pinyin-label">Phiên âm:</span>
         <span class="limn-pinyin-value">${escHtml(pinyin)}</span>
+        ${speakButtonHtml("limn-speak-inline")}
       </div>`;
   }
 
@@ -273,6 +448,7 @@ function renderTranslateResult(translated, phonetic, targetPinyin, detectedLang)
       <div class="limn-pinyin-section">
         <span class="limn-pinyin-label">Phiên âm:</span>
         <span class="limn-pinyin-value">${escHtml(pinyin)}</span>
+        ${speakButtonHtml("limn-speak-inline")}
       </div>`;
   }
 
@@ -371,6 +547,7 @@ function getTooltip() {
         <span class="limn-lang-badge" id="limn-lang-badge"></span>
       </div>
       <div class="limn-header-right">
+        ${speakButtonHtml()}
         <button class="limn-copy" id="limn-copy" aria-label="Sao chép" title="Sao chép kết quả dịch">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -410,11 +587,23 @@ function getTooltip() {
     writeToClipboard(currentCopyText);
   });
 
+  // Speaker buttons (header + inline next to the phonetic line).
+  // Event delegation so inline buttons rendered later work automatically.
+  tooltip.addEventListener("click", e => {
+    const btn = e.target.closest(".limn-speak-btn");
+    if (!btn || btn.disabled) return;
+    e.stopPropagation();
+    e.preventDefault();
+    toggleSpeaking();
+  });
+
   // ── Drag logic ──────────────────────────────────────────
   const header = document.getElementById("limn-header");
 
   header.addEventListener("mousedown", e => {
-    if (e.target.closest("#limn-close") || e.target.closest("#limn-copy")) return;
+    if (e.target.closest("#limn-close") ||
+        e.target.closest("#limn-copy") ||
+        e.target.closest(".limn-speak-btn")) return;
     isDragging  = true;
     dragOffsetX = e.clientX - tooltip.getBoundingClientRect().left;
     dragOffsetY = e.clientY - tooltip.getBoundingClientRect().top;
@@ -437,6 +626,7 @@ function showLoading(x, y) {
     </div>`;
   badge.textContent = "";
   currentCopyText = "";
+  clearSpeakSource();
 
   // Only auto-position if not currently pinned by user
   if (!tooltip.dataset.pinned) {
@@ -486,11 +676,15 @@ function showResult(response) {
     );
     currentCopyText = response.translated ?? "";
   }
+
+  updateSpeakButtons();
 }
 
 function showError(message, opts = {}) {
   const tt = document.getElementById("limn-translate-tooltip");
   if (!tt || tt.classList.contains("limn-hidden")) return;
+
+  clearSpeakSource();
 
   const linkHtml = opts.showSettingsLink
     ? `<button type="button" class="limn-settings-link" id="limn-open-settings">Mở Cài đặt ⚙️</button>`
@@ -510,6 +704,7 @@ function showError(message, opts = {}) {
 
 function hideTooltip(clearSelection = false) {
   if (!tooltip) return;
+  clearSpeakSource();
   tooltip.classList.remove("limn-visible");
   tooltip.classList.add("limn-hidden");
   tooltip.dataset.pinned = ""; // reset pin on hide
@@ -560,7 +755,9 @@ function handleTranslation(text, mouseX, mouseY) {
 
   // L1 cache hit
   if (L1_CACHE.has(cacheKey)) {
-    showResult(L1_CACHE.get(cacheKey));
+    const cached = L1_CACHE.get(cacheKey);
+    setSpeakSource(text, cached.detectedLang);
+    showResult(cached);
     return;
   }
 
@@ -578,6 +775,7 @@ function handleTranslation(text, mouseX, mouseY) {
     }
 
     l1Set(cacheKey, response);
+    setSpeakSource(text, response.detectedLang);
     showResult(response);
   });
 }
@@ -600,11 +798,12 @@ function showSummaryResult(response) {
   body.innerHTML = `
     <div class="limn-summary-meta">
       <span class="limn-summary-pill">Tóm tắt</span>
-      ${response.provider ? `<span class="limn-summary-provider">${escHtml(response.provider)}</span>` : ""}
+      ${response.provider ? `<span class="limn-summary-provider">${escHtml(response.provider)}${response.model ? ` · ${escHtml(response.model)}` : ""}</span>` : ""}
     </div>
     <p class="limn-text">${escHtml(response.summary ?? "")}</p>`;
 
   currentCopyText = response.summary ?? "";
+  updateSpeakButtons();
 }
 
 function handleSummarize(text, mouseX, mouseY) {
@@ -614,7 +813,9 @@ function handleSummarize(text, mouseX, mouseY) {
   showLoading(mouseX, mouseY);
 
   if (L1_CACHE.has(cacheKey)) {
-    showSummaryResult(L1_CACHE.get(cacheKey));
+    const cached = L1_CACHE.get(cacheKey);
+    setSpeakSource(text, cached.detectedLang);
+    showSummaryResult(cached);
     return;
   }
 
@@ -631,6 +832,7 @@ function handleSummarize(text, mouseX, mouseY) {
     }
 
     l1Set(cacheKey, response);
+    setSpeakSource(text, response.detectedLang);
     showSummaryResult(response);
   });
 }
@@ -951,6 +1153,9 @@ function showOCRResult(ocrText, response) {
   const tt = document.getElementById("limn-translate-tooltip");
   if (!tt || tt.classList.contains("limn-hidden")) return;
 
+  // Speaker reads the OCR-recognised SOURCE text, not the translation.
+  setSpeakSource(ocrText, response.detectedLang);
+
   const body  = document.getElementById("limn-body");
   const badge = document.getElementById("limn-lang-badge");
 
@@ -994,6 +1199,8 @@ function showOCRResult(ocrText, response) {
   } else {
     currentCopyText = (ocrText ? ocrText + "\n" : "") + translated;
   }
+
+  updateSpeakButtons();
 }
 
 function matchesCustomShortcut(e, shortcut) {

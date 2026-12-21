@@ -143,9 +143,10 @@
   flex-shrink: 0 !important;
 }
 
-/* Shared style for copy + close buttons */
+/* Shared style for speaker + copy + close buttons */
 #limn-translate-tooltip .limn-copy,
-#limn-translate-tooltip .limn-close {
+#limn-translate-tooltip .limn-close,
+#limn-translate-tooltip .limn-speak-btn {
   all:             unset;
   display:         flex !important;
   align-items:     center !important;
@@ -161,9 +162,33 @@
 }
 
 #limn-translate-tooltip .limn-copy:hover,
-#limn-translate-tooltip .limn-close:hover {
+#limn-translate-tooltip .limn-close:hover,
+#limn-translate-tooltip .limn-speak-btn:hover:not(:disabled) {
   background: rgba(255,255,255,0.08) !important;
   color:      var(--limn-text) !important;
+}
+
+#limn-translate-tooltip .limn-speak-btn:disabled {
+  opacity: 0.35 !important;
+  cursor: default !important;
+}
+
+#limn-translate-tooltip .limn-speak-btn:disabled:hover {
+  background: transparent !important;
+  color: var(--limn-text-muted) !important;
+}
+
+#limn-translate-tooltip .limn-speak-btn.limn-speaking {
+  color: var(--limn-accent) !important;
+  background: rgba(137, 180, 250, 0.14) !important;
+}
+
+/* Inline speaker next to the phonetic line */
+#limn-translate-tooltip .limn-speak-inline {
+  width: 20px !important;
+  height: 20px !important;
+  align-self: center !important;
+  margin-left: 2px !important;
 }
 
 /* Prevent host-page CSS resets (like svg { width: 100% }) from distorting icons */

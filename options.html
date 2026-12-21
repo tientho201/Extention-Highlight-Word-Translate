@@ -15,7 +15,7 @@
       <div class="page-header-icon">🤖</div>
       <div class="page-header-text">
         <h1>Cài đặt AI Tóm tắt</h1>
-        <p>Chọn 1 nhà cung cấp AI &amp; dán API Key riêng của bạn (BYOK) để dùng tính năng Tóm tắt văn bản bôi đen.</p>
+        <p>Chọn 1 nhà cung cấp AI, dán API Key riêng của bạn (BYOK) và tùy chọn model để dùng tính năng Tóm tắt văn bản bôi đen.</p>
       </div>
     </header>
 
@@ -56,6 +56,19 @@
         </div>
         <input type="text" id="api-key-input" class="text-input" placeholder="Dán API Key vào đây..." spellcheck="false" autocomplete="off" />
         <span class="field-hint" id="api-key-hint">Key được lưu cục bộ trên máy bạn (chrome.storage.local) — không đi qua bất kỳ máy chủ trung gian nào của extension.</span>
+      </div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <label class="field-label" for="model-select">Model</label>
+          <button type="button" class="btn-outline btn-small" id="model-refresh" title="Tải lại danh sách model từ nhà cung cấp">Tải lại danh sách</button>
+        </div>
+        <div class="select-wrapper">
+          <select id="model-select" class="provider-select" aria-label="Chọn model"></select>
+        </div>
+        <span class="field-hint" id="model-list-hint">Nhập API Key để tải danh sách model từ nhà cung cấp.</span>
+        <input type="text" id="model-input" class="text-input" placeholder="Hoặc nhập model ID tùy chỉnh..." spellcheck="false" autocomplete="off" aria-label="Model tùy chỉnh" />
+        <span class="field-hint" id="model-hint">Để trống để dùng model mặc định.</span>
       </div>
     </section>
 

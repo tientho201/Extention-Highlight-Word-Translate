@@ -38,10 +38,12 @@
 * Select a long passage and press the **Summarize** shortcut *(default: `Alt+R` / `Option+R`)* → a popup shows a concise summary written in your chosen "target language", with a badge showing detected source language → output language.
 * **5 AI providers supported**: Google Gemini, OpenAI (GPT), DeepSeek, Groq, Anthropic Claude — pick the one you use via the combobox on the Options page.
 * **Settings button (⚙️)** in the top-right of the Popup → opens a dedicated Options page with step-by-step instructions for getting an API key for your chosen provider.
+* **Configurable model**: The Options page can load the list of models available to your API key and lets you pick one; you can also type a custom model ID. Choose **"Mặc định"** to use the built-in default. Current defaults: Gemini 3.8 Flash, GPT-6 Luna, DeepSeek Flash, Groq GPT-OSS 120B and Claude Haiku 5.5 — you can override them at any time if a provider releases or retires a model.
 * **BYOK required**: Since calling an AI API costs money, the extension ships with no shared default key — you enter your own API key, stored locally on your machine (`chrome.storage.local`), never sent through any intermediary server.
 
 ### 5. 📚 Smart Dictionary & Detailed Word Lookup:
 * **Single-word lookup**: Automatically shows standard phonetics (Pinyin/Phonetic), part of speech (*Noun, Verb, Adjective...*), and a full list of detailed meanings.
+* **Pronunciation (🔊)**: A speaker button in the popup header — and next to the phonetic line when available — reads only the selected source text (not the translation) using the Web Speech API / OS voices.
 * **Sentence/paragraph translation**: Smart context recognition, fluent translation across **15+ popular languages** (Vietnamese, English, Chinese, Japanese, Korean, French, German...).
 
 ### 6. 🔑 Custom OCR API Key (Security & Quota Protection):
@@ -117,7 +119,7 @@ Highlight-Word-Translate/
 ├── popup.js                # Manages 4 shortcuts, conflict detection, and settings persistence
 ├── options.html           # AI Summarize settings page (provider picker, API key instructions)
 ├── options.css             # Options page styling (Catppuccin theme, full-tab layout)
-├── options.js               # Provider selection logic, reads/writes per-provider API keys (BYOK)
+├── options.js               # Provider selection logic, reads/writes per-provider API keys (BYOK) and model overrides
 ├── icons/                    # App icon set (16x16, 48x48, 128x128)
 └── README.md               # This document
 ```

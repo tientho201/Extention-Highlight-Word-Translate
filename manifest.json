@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Highlight Word Translate",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Ultra-low latency text translation + AI summarization + Screen OCR — select text or capture any screen region.",
   "permissions": ["storage", "tabs", "activeTab", "scripting", "clipboardWrite"],
   "host_permissions": [
